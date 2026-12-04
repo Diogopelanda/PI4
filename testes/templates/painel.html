@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RotaSaúde | Painel de encaixes</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='painel.css') }}">
+  <script defer src="{{ url_for('static', filename='painel.js') }}"></script>
+  {% if not demo_publica %}
+  <script defer src="{{ url_for('static', filename='cadastros.js') }}"></script>
+  {% endif %}
+</head>
+<body>
+  <header class="topo">
+    <div class="largura marca"><span class="simbolo" aria-hidden="true">+</span> RotaSaúde <span class="contexto">Transporte sanitário</span></div>
+  </header>
+  <main class="largura">
+    <h1>Painel de encaixes</h1>
+    {% if demo_publica %}
+    <p class="aviso-demo">Demonstração com dados fictícios. Use apenas informações simuladas nas perguntas.</p>
+    {% endif %}
+    <div class="grade">
+      <section class="painel" aria-labelledby="titulo-lista">
+        <header class="cabecalho">
+          <div><h2 id="titulo-lista">Encaixes de amanhã</h2><p id="estado-lista" role="status"></p></div>
+          <button type="button" class="secundario" id="atualizar">Atualizar</button>
+        </header>
+        <ul id="encaixes" class="encaixes"></ul>
+      </section>
+
+      <section class="painel" aria-labelledby="titulo-agente">
+        <header class="cabecalho"><h2 id="titulo-agente">Agente RotaSaúde</h2></header>
+        <div class="agente">
+          <div class="atalhos">
+            <button type="button" class="secundario" data-pergunta="Quais são os encaixes de amanhã?">Listar encaixes</button>
+            <button type="button" class="secundario" data-pergunta="Tem algum dado operacional faltando?">Conferir dados</button>
+          </div>
+          <div id="conversa" role="log" aria-label="Conversa com o agente" tabindex="0"></div>
+          <form id="formulario">
+            <label for="pergunta">Pergunta para o agente</label>
+            <div class="entrada">
+              <input id="pergunta" name="pergunta" type="text" maxlength="500" required placeholder="Ex.: Tem algum dado faltando?">
+              <button id="enviar" type="submit">Enviar</button>
+            </div>
+          </form>
+          <p id="estado-agente" class="estado" role="status"></p>
+          <section id="revisao" class="revisao" hidden aria-labelledby="titulo-rascunho">
+            <h3 id="titulo-rascunho">Revisar rascunho de e-mail</h3>
+            <label for="rascunho">Texto do e-mail</label>
+            <textarea id="rascunho" rows="10"></textarea>
+            <div class="acoes-revisao">
+              <button id="copiar" type="button">Copiar rascunho</button>
+              <span id="estado-copia" role="status"></span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+    {% if not demo_publica %}
+    <section class="cadastros" aria-label="Cadastros operacionais">
+      <details class="painel cadastro">
+        <summary>Registrar encaixe</summary>
+        <form id="form-encaixe" class="campos">
+          <label>Protocolo<input name="protocolo" required maxlength="30"></label>
+          <label>Código do paciente<input name="codigo_paciente" required maxlength="30"></label>
+          <label>Unidade solicitante<select name="unidade_id" required><option value="">Selecione</option></select></label>
+          <label>Profissão do solicitante<select name="profissao_solicitante" required>
+            <option value="OUTRO">Outra</option><option value="MEDICO">Médico</option><option value="ENFERMEIRO">Enfermeiro</option>
+          </select></label>
+          <label>Tipo de atendimento<select name="tipo_atendimento" required>
+            <option value="CONSULTA">Consulta</option><option value="HEMODIALISE">Hemodiálise</option><option value="OUTRO">Outro</option>
+          </select></label>
+          <label>Data da consulta<input name="data_consulta" type="date" required></label>
+          <label>Horário<input name="horario_consulta" type="time" required></label>
+          <label>Passageiros<input name="quantidade_passageiros" type="number" min="1" max="255" value="1" required></label>
+          <label>Embarque<input name="local_embarque" required maxlength="180"></label>
+          <label>Destino<input name="local_tratamento" required maxlength="180"></label>
+          <label class="linha-completa" id="descricao-atendimento">Especialidade ou descrição do atendimento<input name="descricao_atendimento" maxlength="160" required></label>
+          <div class="linha-completa"><button type="submit">Salvar encaixe</button><p class="estado" role="status"></p></div>
+        </form>
+      </details>
+      <details class="painel cadastro">
+        <summary>Registrar viagem</summary>
+        <form id="form-viagem" class="campos">
+          <label>Data da viagem<input name="data_viagem" type="date" required></label>
+          <label>Veículo disponível<select name="veiculo_id" required><option value="">Selecione</option></select></label>
+          <label>Saída prevista<input name="saida_prevista" type="time" required></label>
+          <label>Retorno previsto<input name="retorno_previsto" type="time" required></label>
+          <fieldset class="linha-completa"><legend>Solicitações liberadas para a data</legend><div id="solicitacoes-viagem"></div></fieldset>
+          <div class="linha-completa"><button type="submit">Salvar viagem planejada</button><p class="estado" role="status"></p></div>
+        </form>
+      </details>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
