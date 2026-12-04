@@ -100,6 +100,7 @@ async function enviar(texto) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pergunta: texto }),
     });
+    if (dados.planejamento) abrirPlanejamento(dados.planejamento);
     if (dados.acao === "rascunho" && dados.referencias.length) {
       rascunho.value = dados.resposta;
       revisao.hidden = false;
@@ -140,3 +141,61 @@ document.querySelector("#copiar").addEventListener("click", async () => {
 });
 
 carregarEncaixes();
+
+const painelPlanejamento = document.querySelector('#planejamento');
+function abrirPlanejamento(registro) {
+  if (!painelPlanejamento) return;
+  painelPlanejamento.hidden = false;
+  const form = document.querySelector('#form-planejamento');
+  form.reset();
+  document.querySelector('#opcoes-planejamento').replaceChildren();
+  document.querySelector('#estado-planejamento').textContent = '';
+  document.querySelector('#dados-planejamento').textContent = registro ?
+    `${registro.protocolo} | ${registro.data_consulta} ${registro.horario_consulta} | ${registro.local_embarque} → ${registro.local_tratamento} | ${registro.status}` : '';
+  if (registro) form.elements.protocolo.value = registro.protocolo;
+  painelPlanejamento.scrollIntoView({behavior:'smooth'});
+}
+if (painelPlanejamento) {
+  const form = document.querySelector('#form-planejamento');
+  const opcoes = document.querySelector('#opcoes-planejamento');
+  const estado = document.querySelector('#estado-planejamento');
+  const post = (url, dados) => consultar(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dados)});
+  document.querySelector('#abrir-planejamento').onclick = () => abrirPlanejamento();
+  form.addEventListener('input', () => opcoes.replaceChildren());
+  form.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    opcoes.replaceChildren();
+    const botao = form.querySelector('button');
+    botao.disabled = true;
+    estado.textContent = 'Consultando…';
+    try {
+      const dados = await post('/api/agendamento/sugerir', Object.fromEntries(new FormData(form)));
+      const r = dados.registro;
+      document.querySelector('#dados-planejamento').textContent = `${r.protocolo} | ${r.data_consulta} ${r.horario_consulta} | ${r.local_embarque} → ${r.local_tratamento} | ${r.status}`;
+      estado.textContent = dados.veiculos.length ? 'Selecione um veículo após revisão.' : 'Nenhum veículo disponível.';
+      for (const v of dados.veiculos) {
+        const b = elemento('button', `${v.codigo} — ${v.capacidade} lugares`, 'secundario');
+        b.type = 'button';
+        b.onclick = async () => {
+          if (!confirm(`Registrar viagem planejada para ${r.protocolo}, ${v.codigo}, ${dados.parametros.saida_prevista}–${dados.parametros.retorno_previsto}? Confirme a adequação operacional.`)) return;
+          for (const item of opcoes.querySelectorAll('button')) item.disabled = true;
+          try {
+            if (r.status === 'LISTA_ENCAIXE') {
+              await post(`/api/encaixes/${r.id}/avaliar`, {resultado:'POSITIVA'});
+              estado.textContent = 'Encaixe liberado; registrando viagem…';
+            }
+            const resultado = await post('/api/viagens', {...dados.parametros, veiculo_id:v.id, solicitacoes:[r.id], assistido:true});
+            estado.textContent = `Viagem planejada: ${resultado.codigo_viagem}. Solicitação agendada.`;
+          } catch (erro) {
+            estado.textContent = `${erro.message} Consulte novamente; a liberação do encaixe pode ter sido registrada.`;
+          } finally {
+            opcoes.replaceChildren();
+            carregarEncaixes();
+          }
+        };
+        opcoes.append(b);
+      }
+    } catch (erro) { estado.textContent = erro.message; }
+    finally { botao.disabled = false; }
+  });
+}

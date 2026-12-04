@@ -67,3 +67,7 @@ button:disabled { opacity: .58; cursor: wait; }
 .campos fieldset { border: 1px solid var(--borda); border-radius: .55rem; }
 .campos legend { font-weight: 600; }
 @media (max-width: 48rem) { .grade { grid-template-columns: 1fr; } }
+
+.planejamento { margin: 1rem 0; padding: 1rem; }
+#opcoes-planejamento { display: flex; flex-wrap: wrap; gap: .5rem; }
+#abrir-planejamento { margin: 1rem 0; }

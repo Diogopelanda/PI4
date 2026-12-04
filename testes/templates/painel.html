@@ -57,6 +57,21 @@
       </section>
     </div>
     {% if not demo_publica %}
+        <section class="painel planejamento" id="planejamento" hidden>
+      <h2>Planejamento assistido</h2>
+      <p id="dados-planejamento"></p>
+      <form id="form-planejamento" class="campos">
+        <label>Protocolo<input name="protocolo" required maxlength="30"></label>
+        <label>Saída prevista<input name="saida_prevista" type="time" required></label>
+        <label>Retorno previsto<input name="retorno_previsto" type="time" required></label>
+        <label>Tipo autorizado<select name="tipo_veiculo" required><option value="">Selecione</option><option>CARRO</option><option>VAN</option></select></label>
+        <button type="submit">Buscar veículos disponíveis</button>
+      </form>
+      <p>Confira o tempo de deslocamento, a disponibilidade de motorista e a adequação do veículo antes de registrar.</p>
+      <div id="opcoes-planejamento"></div>
+      <p id="estado-planejamento" role="status"></p>
+    </section>
+    <button type="button" id="abrir-planejamento">Planejar transporte</button>
     <section class="cadastros" aria-label="Cadastros operacionais">
       <details class="painel cadastro">
         <summary>Registrar encaixe</summary>
