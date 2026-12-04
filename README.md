@@ -148,7 +148,7 @@ SET data_consulta = DATE_ADD(CURDATE(), INTERVAL 1 DAY)
 WHERE protocolo = 'ROT-2026-0002' AND status = 'LISTA_ENCAIXE';
 ```
 
-O painel permite consultar os encaixes de amanhã, pedir e revisar um rascunho de e-mail e cadastrar encaixes e viagens pela API local.
+O painel permite consultar os encaixes, pedir e revisar um rascunho de e-mail e cadastrar encaixes e viagens pela API local.
 
 ## 6. Módulos implementados
 
