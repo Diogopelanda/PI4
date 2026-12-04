@@ -241,7 +241,7 @@ $env:ROTASAUDE_TESTAR_BANCO = '1'
 .\.venv\Scripts\python.exe -m unittest -v test_rotasaude
 ```
 
-Os **7 testes passaram** em 4 de dezembro de 2026. A Groq é simulada. O teste de integração reverte as gravações temporárias no MariaDB.
+Os **7 testes passaram** A Groq é simulada. O teste de integração reverte as gravações temporárias no MariaDB.
 
 Os testes foram realizados localmente utilizando Thunder Client, phpMyAdmin e scripts Python.
 
@@ -282,7 +282,7 @@ Com o Flask rodando com uma chave Groq válida e a solicitação de demonstraç�
 .\.venv\Scripts\python.exe avaliar_agente.py
 ```
 
-Resultados de 4 de dezembro de 2026, com o modelo `openai/gpt-oss-20b` e o protocolo fictício `ROT-2026-0002` (ID 2).
+Resultados com o modelo `openai/gpt-oss-20b` e o protocolo fictício `ROT-2026-0002` (ID 2).
 
 | Métrica | Como foi medida | Resultado |
 |---|---|---|
@@ -296,7 +296,6 @@ O [relatório de impacto e uso responsável](../docs/Relatorio_Impacto_Uso_Respo
 
 A [demonstração pública no Render](https://rotasaude.onrender.com/) foi verificada em 4 de dezembro de 2026. A página carregou, a consulta retornou os dois encaixes fictícios e o agente gerou um rascunho para `ROT-DEMO-002` (ID 2), sinalizando o horário ausente. As rotas operacionais de viagens e solicitações retornaram HTTP 404. O [arquivo de configuração do Render](../render.yaml) descreve o serviço gratuito e as variáveis necessárias.
 
-A entrega no AVA reúne os links do repositório, do vídeo e da demonstração pública. O grupo precisa confirmar o acesso do professor se o repositório usado na entrega for privado.
 
 ## 11. Limitações e segurança
 
