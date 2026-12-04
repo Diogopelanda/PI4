@@ -5,11 +5,12 @@ from mysql.connector import Error
 from datetime import datetime
 from agente import ModeloIndisponivel, interpretar_pedido, montar_resposta
 from database import obter_conexao
+from agendamento import validar_planejamento
 from demo_publica import encaixes_demo
 
 app = Flask(__name__)
 app.config["DEMO_PUBLICA"] = os.getenv("ROTASAUDE_DEMO_PUBLICA") == "1"
-ROTAS_DEMO = {"painel", "static", "verificar_sistema", "consultar_encaixes_amanha", "consultar_agente"}
+ROTAS_DEMO = {"painel", "static", "verificar_sistema", "consultar_encaixes_amanha", "consultar_agente", "sugerir_agendamento", "confirmar_demo"}
 
 
 @app.before_request
@@ -1246,7 +1247,7 @@ def cadastrar_viagem():
         # 1. Verificar e bloquear o veículo durante a operação.
         cursor_sql.execute(
             """
-            SELECT id, codigo, capacidade, situacao, ativo
+            SELECT id, codigo, capacidade, situacao, ativo, tipo
             FROM veiculos
             WHERE id = %s
             FOR UPDATE
@@ -1317,6 +1318,8 @@ def cadastrar_viagem():
                 protocolo,
                 data_consulta,
                 quantidade_passageiros,
+                tipo_solicitacao, local_embarque, local_tratamento,
+                CAST(horario_consulta AS CHAR) AS horario_consulta,
                 status
             FROM solicitacoes
             WHERE id IN ({marcadores})
@@ -1361,6 +1364,14 @@ def cadastrar_viagem():
                         f"{solicitacao['protocolo']}."
                     )
                 }), 400
+
+            if dados.get('assistido') is True:
+                try:
+                    validar_planejamento(solicitacao, saida_prevista.isoformat(), retorno_previsto.isoformat(), dados.get('tipo_veiculo'))
+                    if veiculo['tipo'] != dados.get('tipo_veiculo'):
+                        raise ValueError('Tipo de veículo incompatível.')
+                except (ValueError, TypeError) as erro:
+                    return jsonify({'erro': str(erro)}), 409
 
             total_passageiros += int(
                 solicitacao["quantidade_passageiros"]
@@ -3152,6 +3163,57 @@ def avaliar_encaixe(id_solicitacao):
             conexao.close()
 
 
+def buscar_protocolo(protocolo):
+    if app.config["DEMO_PUBLICA"]:
+        return next((r for r in encaixes_demo() if r["protocolo"].casefold() == protocolo.casefold()), None), 200
+    resposta, status = listar_solicitacoes()
+    if status != 200:
+        return None, status
+    return next((r for r in resposta.get_json()['solicitacoes']
+                 if r['protocolo'].casefold() == protocolo.casefold()), None), 200
+
+
+@app.post("/api/agendamento/sugerir")
+def sugerir_agendamento():
+    dados = request.get_json(silent=True) or {}
+    if not isinstance(dados, dict) or not isinstance(dados.get('protocolo'), str):
+        return jsonify({'erro': 'Informe o protocolo.'}), 400
+    registro, status = buscar_protocolo(dados['protocolo'])
+    if status != 200:
+        return jsonify({'erro': 'Banco indisponível.'}), 503
+    if not registro:
+        return jsonify({'erro': 'Protocolo não encontrado.'}), 404
+    try:
+        parametros = validar_planejamento(registro, dados.get('saida_prevista', ''),
+                                         dados.get('retorno_previsto', ''), dados.get('tipo_veiculo'))
+    except (ValueError, TypeError) as erro:
+        return jsonify({'erro': str(erro)}), 400
+    if app.config["DEMO_PUBLICA"]:
+        capacidade = 4 if parametros["tipo_veiculo"] == "CARRO" else 12
+        veiculos = [{"id": 1, "codigo": "DEMO-" + parametros["tipo_veiculo"], "capacidade": capacidade}] if capacidade >= parametros["quantidade_passageiros"] else []
+        return jsonify({"registro": registro, "parametros": parametros, "veiculos": veiculos, "simulacao": True})
+    # Reutiliza a consulta existente, sem gravar dados.
+    with app.test_request_context(json=parametros):
+        resposta, status = verificar_disponibilidade()
+    if status != 200:
+        return resposta, status
+    return jsonify({'registro': registro, 'parametros': parametros,
+                    'veiculos': resposta.get_json()['veiculos']})
+
+
+@app.post("/api/agendamento/confirmar-demo")
+def confirmar_demo():
+    if not app.config["DEMO_PUBLICA"]:
+        return jsonify({"erro": "Disponível apenas na demonstração."}), 404
+    resposta = sugerir_agendamento()
+    if isinstance(resposta, tuple):
+        return resposta
+    dados = resposta.get_json()
+    if not dados["veiculos"] or request.get_json().get("veiculo_id") != dados["veiculos"][0]["id"]:
+        return jsonify({"erro": "Veículo fictício indisponível."}), 400
+    return jsonify({"codigo_viagem": "SIM-" + dados["registro"]["protocolo"], "simulacao": True})
+
+
 @app.post("/api/agente")
 def consultar_agente():
     dados = request.get_json(silent=True)
@@ -3164,6 +3226,16 @@ def consultar_agente():
     except ModeloIndisponivel as erro:
         app.logger.warning("Falha na classificação do agente: %s", erro)
         return jsonify({"erro": "O modelo de IA está indisponível no momento."}), 503
+
+    if acao == "planejar":
+        if not protocolo or protocolo.casefold() not in pergunta.casefold():
+            return jsonify({'acao': acao, 'resposta': 'Informe o protocolo literal da solicitação.', 'referencias': []})
+        registro, status = buscar_protocolo(protocolo)
+        if status != 200:
+            return jsonify({'erro': 'Banco indisponível.'}), 503
+        if not registro:
+            return jsonify({'acao': acao, 'resposta': 'Protocolo não encontrado.', 'referencias': []})
+        return jsonify({'acao': acao, 'resposta': 'Solicitação encontrada. Revise os dados e informe os horários e o veículo autorizado.', 'referencias': [], 'planejamento': registro})
 
     if acao == "fora_do_escopo":
         return jsonify({
