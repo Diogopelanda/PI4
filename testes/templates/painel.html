@@ -56,9 +56,9 @@
         </div>
       </section>
     </div>
-    {% if not demo_publica %}
         <section class="painel planejamento" id="planejamento" hidden>
       <h2>Planejamento assistido</h2>
+      {% if demo_publica %}<p>Simulação: veículos fictícios, sem reserva ou gravação de viagens.</p>{% endif %}
       <p id="dados-planejamento"></p>
       <form id="form-planejamento" class="campos">
         <label>Protocolo<input name="protocolo" required maxlength="30"></label>
@@ -72,6 +72,7 @@
       <p id="estado-planejamento" role="status"></p>
     </section>
     <button type="button" id="abrir-planejamento">Planejar transporte</button>
+    {% if not demo_publica %}
     <section class="cadastros" aria-label="Cadastros operacionais">
       <details class="painel cadastro">
         <summary>Registrar encaixe</summary>

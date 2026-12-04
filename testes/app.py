@@ -10,7 +10,7 @@ from demo_publica import encaixes_demo
 
 app = Flask(__name__)
 app.config["DEMO_PUBLICA"] = os.getenv("ROTASAUDE_DEMO_PUBLICA") == "1"
-ROTAS_DEMO = {"painel", "static", "verificar_sistema", "consultar_encaixes_amanha", "consultar_agente"}
+ROTAS_DEMO = {"painel", "static", "verificar_sistema", "consultar_encaixes_amanha", "consultar_agente", "sugerir_agendamento", "confirmar_demo"}
 
 
 @app.before_request
@@ -3164,6 +3164,8 @@ def avaliar_encaixe(id_solicitacao):
 
 
 def buscar_protocolo(protocolo):
+    if app.config["DEMO_PUBLICA"]:
+        return next((r for r in encaixes_demo() if r["protocolo"].casefold() == protocolo.casefold()), None), 200
     resposta, status = listar_solicitacoes()
     if status != 200:
         return None, status
@@ -3186,6 +3188,10 @@ def sugerir_agendamento():
                                          dados.get('retorno_previsto', ''), dados.get('tipo_veiculo'))
     except (ValueError, TypeError) as erro:
         return jsonify({'erro': str(erro)}), 400
+    if app.config["DEMO_PUBLICA"]:
+        capacidade = 4 if parametros["tipo_veiculo"] == "CARRO" else 12
+        veiculos = [{"id": 1, "codigo": "DEMO-" + parametros["tipo_veiculo"], "capacidade": capacidade}] if capacidade >= parametros["quantidade_passageiros"] else []
+        return jsonify({"registro": registro, "parametros": parametros, "veiculos": veiculos, "simulacao": True})
     # Reutiliza a consulta existente, sem gravar dados.
     with app.test_request_context(json=parametros):
         resposta, status = verificar_disponibilidade()
@@ -3193,6 +3199,19 @@ def sugerir_agendamento():
         return resposta, status
     return jsonify({'registro': registro, 'parametros': parametros,
                     'veiculos': resposta.get_json()['veiculos']})
+
+
+@app.post("/api/agendamento/confirmar-demo")
+def confirmar_demo():
+    if not app.config["DEMO_PUBLICA"]:
+        return jsonify({"erro": "Disponível apenas na demonstração."}), 404
+    resposta = sugerir_agendamento()
+    if isinstance(resposta, tuple):
+        return resposta
+    dados = resposta.get_json()
+    if not dados["veiculos"] or request.get_json().get("veiculo_id") != dados["veiculos"][0]["id"]:
+        return jsonify({"erro": "Veículo fictício indisponível."}), 400
+    return jsonify({"codigo_viagem": "SIM-" + dados["registro"]["protocolo"], "simulacao": True})
 
 
 @app.post("/api/agente")
@@ -3209,8 +3228,6 @@ def consultar_agente():
         return jsonify({"erro": "O modelo de IA está indisponível no momento."}), 503
 
     if acao == "planejar":
-        if app.config['DEMO_PUBLICA']:
-            return jsonify({'acao': acao, 'resposta': 'Planejamento disponível apenas na execução local.', 'referencias': []})
         if not protocolo or protocolo.casefold() not in pergunta.casefold():
             return jsonify({'acao': acao, 'resposta': 'Informe o protocolo literal da solicitação.', 'referencias': []})
         registro, status = buscar_protocolo(protocolo)

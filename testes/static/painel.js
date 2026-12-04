@@ -180,6 +180,11 @@ if (painelPlanejamento) {
           if (!confirm(`Registrar viagem planejada para ${r.protocolo}, ${v.codigo}, ${dados.parametros.saida_prevista}–${dados.parametros.retorno_previsto}? Confirme a adequação operacional.`)) return;
           for (const item of opcoes.querySelectorAll('button')) item.disabled = true;
           try {
+            if (dados.simulacao) {
+              const resultado = await post('/api/agendamento/confirmar-demo', {...dados.parametros, protocolo:r.protocolo, veiculo_id:v.id});
+              estado.textContent = `Simulação concluída: ${resultado.codigo_viagem}. Nenhuma reserva real foi realizada.`;
+              return;
+            }
             if (r.status === 'LISTA_ENCAIXE') {
               await post(`/api/encaixes/${r.id}/avaliar`, {resultado:'POSITIVA'});
               estado.textContent = 'Encaixe liberado; registrando viagem…';

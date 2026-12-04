@@ -28,7 +28,7 @@ def encaixes_demo():
             (3, "ROT-DEMO-003", hoje.isoformat(), "10:00:00", "Unidade de Saúde Fictícia A",
              "Hospital Simulado", 1, "LISTA_ENCAIXE"),
         ])
-        return [dict(registro) for registro in banco.execute("""
+        return [dict(registro, tipo_solicitacao="ELETIVA") for registro in banco.execute("""
             SELECT id, protocolo, data_consulta, horario_consulta, local_embarque,
                    local_tratamento, quantidade_passageiros, status
             FROM encaixes
