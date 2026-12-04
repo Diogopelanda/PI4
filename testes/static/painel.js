@@ -151,7 +151,7 @@ function abrirPlanejamento(registro) {
   document.querySelector('#opcoes-planejamento').replaceChildren();
   document.querySelector('#estado-planejamento').textContent = '';
   document.querySelector('#dados-planejamento').textContent = registro ?
-    `${registro.protocolo} | ${registro.data_consulta} ${registro.horario_consulta} | ${registro.local_embarque} → ${registro.local_tratamento} | ${registro.status}` : '';
+    `${registro.protocolo} | ${registro.data_consulta} ${registro.horario_consulta || 'Horário não informado'} | ${registro.local_embarque} → ${registro.local_tratamento} | ${registro.status}` : '';
   if (registro) form.elements.protocolo.value = registro.protocolo;
   painelPlanejamento.scrollIntoView({behavior:'smooth'});
 }
@@ -171,7 +171,7 @@ if (painelPlanejamento) {
     try {
       const dados = await post('/api/agendamento/sugerir', Object.fromEntries(new FormData(form)));
       const r = dados.registro;
-      document.querySelector('#dados-planejamento').textContent = `${r.protocolo} | ${r.data_consulta} ${r.horario_consulta} | ${r.local_embarque} → ${r.local_tratamento} | ${r.status}`;
+      document.querySelector('#dados-planejamento').textContent = `${r.protocolo} | ${r.data_consulta} ${r.horario_consulta || 'Horário não informado'} | ${r.local_embarque} → ${r.local_tratamento} | ${r.status}`;
       estado.textContent = dados.veiculos.length ? 'Selecione um veículo após revisão.' : 'Nenhum veículo disponível.';
       for (const v of dados.veiculos) {
         const b = elemento('button', `${v.codigo} — ${v.capacidade} lugares`, 'secundario');
@@ -182,7 +182,8 @@ if (painelPlanejamento) {
           try {
             if (dados.simulacao) {
               const resultado = await post('/api/agendamento/confirmar-demo', {...dados.parametros, protocolo:r.protocolo, veiculo_id:v.id});
-              estado.textContent = `Simulação concluída: ${resultado.codigo_viagem}. Nenhuma reserva real foi realizada.`;
+             estado.textContent = `Agendamento simulado realizado com sucesso! Código: ${resultado.codigo_viagem}. Nenhuma reserva real foi realizada.`;
+             alert(estado.textContent);
               return;
             }
             if (r.status === 'LISTA_ENCAIXE') {

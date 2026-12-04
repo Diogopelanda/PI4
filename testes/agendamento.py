@@ -19,16 +19,23 @@ def validar_planejamento(registro, saida, retorno, tipo):
             'Urgências exigem avaliação manual especializada.'
         )
 
-    campos = (
-        'local_embarque',
-        'local_tratamento',
-        'horario_consulta',
-        'quantidade_passageiros'
-    )
+    campos = {
+        'local_embarque': 'Local de embarque',
+        'local_tratamento': 'Local de destino',
+        'horario_consulta': 'Horário da consulta',
+        'quantidade_passageiros': 'Quantidade de passageiros'
+    }
 
-    if not all(registro.get(c) for c in campos):
+    faltantes = [
+        nome for campo, nome in campos.items()
+        if not registro.get(campo)
+    ]
+
+    if faltantes:
         raise ValueError(
-            'Complete os dados operacionais antes de planejar.'
+            'Dados obrigatórios não informados: '
+            + ', '.join(faltantes)
+            + '. Complete os dados antes de planejar.'
         )
 
     if int(registro['quantidade_passageiros']) <= 0:
