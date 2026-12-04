@@ -7,7 +7,7 @@ O RotaSaúde é um protótipo de sistema para apoiar a organização das solicit
 
 O projeto utiliza dados fictícios e possui uma API desenvolvida em Python com Flask e banco de dados MariaDB/MySQL.
 
-> **Status da C3:** painel web, backend e agente Groq em funcionamento local com dados fictícios. A configuração para o Render está no repositório. A publicação e a validação pela URL pública estão pendentes.
+> **Status da C3:** painel web, backend e agente Groq em funcionamento local. A [demonstração pública no Render](https://rotasaude.onrender.com/) usa dados fictícios e foi verificada em 4 de dezembro de 2026.
 
 ## 1. Tecnologias e ferramentas
 
@@ -294,7 +294,9 @@ O script aprovou **6 de 6 casos** com chamadas reais. A amostra é pequena. Os t
 
 O [relatório de impacto e uso responsável](../docs/Relatorio_Impacto_Uso_Responsavel_RotaSaude.docx) apresenta a comunidade impactada, os indicadores, os resultados observados, a privacidade e a cota da Groq.
 
-O [Blueprint do Render](../render.yaml) está preparado para servir a demonstração pública com dados fictícios. A publicação e a verificação externa estão pendentes por falta de acesso do Render ao repositório privado. A entrega no AVA deve reunir os links do repositório e do vídeo, com o status da publicação. O acesso do professor ao repositório privado precisa ser confirmado pelo grupo.
+A [demonstração pública no Render](https://rotasaude.onrender.com/) foi verificada em 4 de dezembro de 2026. A página carregou, a consulta retornou os dois encaixes fictícios e o agente gerou um rascunho para `ROT-DEMO-002` (ID 2), sinalizando o horário ausente. As rotas operacionais de viagens e solicitações retornaram HTTP 404. O [arquivo de configuração do Render](../render.yaml) descreve o serviço gratuito e as variáveis necessárias.
+
+A entrega no AVA reúne os links do repositório, do vídeo e da demonstração pública. O grupo precisa confirmar o acesso do professor se o repositório usado na entrega for privado.
 
 ## 11. Limitações e segurança
 
